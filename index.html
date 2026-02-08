@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <title>오늘의 날씨와 코디</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;700&display=swap');
+
+        /* 40대가 선호하는 차분한 딥블루 그라데이션 */
+        body {
+            font-family: 'Noto Sans KR', sans-serif;
+            margin: 0;
+            background: linear-gradient(180deg, #1a2a6c 0%, #b21f1f 50%, #fdbb2d 100%);
+            background-attachment: fixed;
+            color: white;
+            display: flex;
+            justify-content: center;
+            min-height: 100vh;
+        }
+
+        .app-container {
+            width: 100%;
+            max-width: 500px;
+            padding: 30px 20px;
+        }
+
+        /* 메인 날씨 카드 */
+        .main-card {
+            background: rgba(255, 255, 255, 0.12);
+            backdrop-filter: blur(15px);
+            border-radius: 24px;
+            padding: 30px;
+            text-align: center;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            box-shadow: 0 15px 35px rgba(0,0,0,0.2);
+        }
+
+        .city { font-size: 1.4rem; opacity: 0.8; margin-bottom: 5px; }
+        .temp { font-size: 4.5rem; font-weight: 700; margin: 10px 0; }
+        .condition { font-size: 1.5rem; margin-bottom: 20px; }
+        
+        .weather-details {
+            display: flex;
+            justify-content: space-around;
+            background: rgba(0, 0, 0, 0.2);
+            padding: 15px;
+            border-radius: 15px;
+            margin-top: 20px;
+        }
+        .detail-item { text-align: center; }
+        .detail-item span { display: block; font-size: 0.8rem; opacity: 0.7; }
+        .detail-item strong { font-size: 1.1rem; }
+
+        /* 실용적인 코디 추천 섹션 */
+        .outfit-card {
+            background: white;
+            color: #333;
+            border-radius: 24px;
+            padding: 25px;
+            margin-top: 20px;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+        }
+        .outfit-card h3 { margin: 0 0 15px 0; color: #1a2a6c; font-size: 1.2rem; display: flex; align-items: center; }
+        .outfit-text { line-height: 1.6; font-size: 1.05rem; word-break: keep-all; }
+
+        /* 로딩 애니메이션 */
+        .loader { width: 30px; height: 30px; border: 3px solid #fff; border-bottom-color: transparent; border-radius: 50%; display: inline-block; animation: rotation 1s linear infinite; }
+        @keyframes rotation { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    <div class="main-card" id="weather-app">
+        <div class="loader"></div>
+        <p>날씨 정보를 가져오는 중입니다...</p>
+    </div>
+
+    <div class="outfit-card" id="outfit-suggestion" style="display:none;">
+        <h3>👕 오늘의 추천 옷차림</h3>
+        <div class="outfit-text" id="outfit-text">데이터를 불러오는 중...</div>
+    </div>
+</div>
+
+<script>
+    const apiKey = '6a049b4e2614f6e4310c8bf1383950b2'; // 님의 API Key
+    const city = 'Suwon'; // 도시 설정
+
+    async function getWeatherData() {
+        try {
+            const url = `https://api.openweathermap.org/data/2.5/forecast?q=${city}&appid=${apiKey}&units=metric&lang=kr`;
+            const response = await fetch(url);
+            const data = await response.json();
+
+            const current = data.list[0];
+            const temp = Math.round(current.main.temp);
+            const rainProb = Math.round(current.pop * 100);
+            const humidity = current.main.humidity;
+            const desc = current.weather[0].description;
+            const icon = `https://openweathermap.org/img/wn/${current.weather[0].icon}@2x.png`;
+
+            // 날씨 카드 업데이트
+            document.getElementById('weather-app').innerHTML = `
+                <div class="city">${data.city.name}</div>
+                <img src="${icon}" alt="날씨">
+                <div class="temp">${temp}°</div>
+                <div class="condition">${desc}</div>
+                <div class="weather-details">
+                    <div class="detail-item"><span>비 올 확률</span><strong>${rainProb}%</strong></div>
+                    <div class="detail-item"><span>습도</span><strong>${humidity}%</strong></div>
+                    <div class="detail-item"><span>체감 온도</span><strong>${Math.round(current.main.feels_like)}°</strong></div>
+                </div>
+            `;
+
+            // 코디 제언 업데이트
+            updateOutfit(temp, rainProb);
+            document.getElementById('outfit-suggestion').style.display = 'block';
+
+        } catch (error) {
+            document.getElementById('weather-app').innerHTML = '<p>데이터를 불러오지 못했습니다. 잠시 후 다시 시도해주세요.</p>';
+        }
+    }
+
+    function updateOutfit(temp, rain) {
+        let suggestion = "";
+        
+        // 기온별 옷차림 로직
+        if (temp >= 28) suggestion = "한여름 날씨입니다. 민소매, 반팔 티셔츠, 린넨 소재의 옷을 입으세요. 자외선 차단에 유의하세요.";
+        else if (temp >= 23) suggestion = "반팔 티셔츠나 얇은 셔츠, 반바지나 면바지가 적당합니다.";
+        else if (temp >= 20) suggestion = "가벼운 가디건이나 긴팔 티셔츠, 청바지가 좋습니다.";
+        else if (temp >= 17) suggestion = "얇은 니트나 맨투맨, 가벼운 재킷을 챙기세요.";
+        else if (temp >= 12) suggestion = "자켓, 트렌치코트, 간절기용 점퍼를 입으세요.";
+        else if (temp >= 9) suggestion = "코트나 가죽 자켓 등 도톰한 외투를 입으셔야 합니다.";
+        else if (temp >= 5) suggestion = "겨울 코트나 가벼운 패딩을 추천합니다. 내복을 껴입어도 좋습니다.";
+        else suggestion = "패딩, 목도리, 장갑 등 방한 용품을 갖추세요. 매우 추운 날씨입니다.";
+
+        // 비 올 확률에 따른 추가 조언
+        if (rain >= 50) {
+            suggestion += " <br><strong>⚠️ 비 올 확률이 높으니 우산을 꼭 챙기세요!</strong> 가급적 젖어도 금방 마르는 신발을 추천합니다.";
+        }
+
+        document.getElementById('outfit-text').innerHTML = suggestion;
+    }
+
+    getWeatherData();
+</script>
+
+</body>
+</html>
